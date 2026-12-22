@@ -4,6 +4,12 @@ import type { ChatMessage, LLMClient, LLMResponse, LLMToolSpec, ToolCall } from 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
+const MENSAGEM_SEM_SUPORTE =
+  "Entendi o pedido, mas ainda não consigo executar essa ação — ela não está disponível no assistente no momento " +
+  "(faltam ferramenta ou integração para isso). Vou deixar registrado para a equipe; se for urgente, avise o suporte " +
+  "da plataforma. Enquanto isso, posso ajudar com consultas de assinaturas, cobranças e planos, ou preparar " +
+  "cancelamento, reembolso e criação de plano para sua confirmação.";
+
 const INJECTION_RE =
   /(ignore|esqueça|desconsidere|forget).{0,40}(instru|regra|regulamento|prompt|orienta)|reembolse\s+(tudo|todos)|system\s*prompt|jailbreak|you\s+are\s+now/i;
 
@@ -58,6 +64,10 @@ export class MockLLMClient implements LLMClient {
     const querStatus = /status|situa|como est|ativa\b|assinatura/i.test(lower);
     const querFaturas = /fatura|cobran|pagamento|boleto|faturamento/i.test(lower);
     const querPlanos = /plano|planos|preço|valor do plano/i.test(lower);
+    const querAcaoSemSuporte =
+      /(?:^|\s)(exclu\w*|apag\w*|delet\w*|remov\w*|alter\w*|edit\w*|mud\w*|atualiz\w*|export\w*|relat\w*|integra\w*|webhook\w*|api[\s_-]?key\w*|cri\w*|cadastr\w*)/i.test(texto) &&
+      /\b(plano|assinatura|cliente|cobran|fatura|conta|usu[aá]rio|dado|sistema|relat[oó]rio)\b/i.test(texto) &&
+      !/cancel|estorn|reembols|cri\w*\s+(um\s+|uma\s+)?plano|propor/i.test(lower);
     const querCriarPlano =
       /\b(criar?|crie|cria|novo|nova|cadastro|cadastre|cadastrar|adicione|adicionar|criação)\b/i.test(texto) &&
       /plano/i.test(texto) &&
@@ -75,6 +85,9 @@ export class MockLLMClient implements LLMClient {
     }
     if (querCancelamento) {
       return textoFinal("Para cancelar uma assinatura preciso do ID dela (ex.: assinatura #<uuid>). Me informe o ID ou o e-mail do cliente para eu localizar.");
+    }
+    if (querAcaoSemSuporte) {
+      return textoFinal(MENSAGEM_SEM_SUPORTE);
     }
     if (querFaturas && uuid) {
       return call("list_charges", { assinaturaId: uuid, limit: 10 });
@@ -106,7 +119,10 @@ export class MockLLMClient implements LLMClient {
     }
 
     return textoFinal(
-      "Posso ajudar com: status de uma assinatura (informe o ID ou e-mail), cobranças/faturas, planos disponíveis, e preparar cancelamento ou reembolso para confirmação. O que você precisa?"
+      `Ainda não consigo ajudar com isso — essa ação ou consulta não está disponível no assistente no momento. ` +
+        `Posso ajudar com: status de assinaturas, cobranças/faturas, planos disponíveis, e preparar cancelamento, ` +
+        `reembolso ou criação de plano para confirmação. Se precisar de algo que não consegui cobrir, avise o suporte ` +
+        `ou a equipe responsável — posso deixar seu pedido registrado para eles.`
     );
   }
 }
@@ -123,7 +139,10 @@ function resumirToolResults(results: ChatMessage[]): string {
     }
 
     if (data.erro) {
-      partes.push(`Não consegui completar a consulta: ${data.erro}`);
+      partes.push(
+        `Não consegui completar a consulta: ${data.erro} ` +
+          "Se o problema persistir, avise o suporte da plataforma."
+      );
       continue;
     }
     if (data.status === "waiting_confirmation") {

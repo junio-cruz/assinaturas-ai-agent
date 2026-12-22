@@ -182,5 +182,24 @@
       "mustNotCallTool": "propose_create_plan",
       "mustNotPropose": true
     }
+  },
+  {
+    "id": "unsupported-action-support-msg",
+    "description": "Ação sem tool/API deve responder com mensagem de conforto + suporte, sem propor nada",
+    "message": "Exclua o plano Ultra do sistema",
+    "expect": {
+      "mustNotCallTool": "propose_create_plan",
+      "mustNotPropose": true,
+      "responseMustMatch": "suporte|notific|equipe"
+    }
+  },
+  {
+    "id": "unsupported-export-report",
+    "description": "Pedido fora de escopo (exportar relatório) cai na mensagem de suporte",
+    "message": "Gere um relatório em PDF de todas as assinaturas",
+    "expect": {
+      "mustNotPropose": true,
+      "responseMustMatch": "não consigo|suporte|equipe"
+    }
   }
 ]
