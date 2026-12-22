@@ -113,6 +113,44 @@ export const proposeRefundTool: ToolDefinition = {
   },
 };
 
+export const proposeCreatePlanTool: ToolDefinition = {
+  name: "propose_create_plan",
+  kind: "write",
+  description:
+    "PROPÕE a criação de um novo plano de assinatura. NÃO executa — cria uma proposta que exige confirmação do administrador antes de chamar a API.",
+  parameters: {
+    type: "object",
+    properties: {
+      nome: { type: "string", description: "Nome do plano (ex.: 'Ultra')" },
+      precoMensal: { type: "number", description: "Preço mensal em reais (ex.: 399.90)" },
+      ativo: { type: "boolean", description: "Se o plano fica ativo para venda (default true)" },
+    },
+    required: ["nome", "precoMensal"],
+    additionalProperties: false,
+  },
+  schema: z.object({
+    nome: z.string().min(2).max(120),
+    precoMensal: z.number().positive(),
+    ativo: z.boolean().optional(),
+  }),
+  async run(args, ctx) {
+    const { nome, precoMensal, ativo } = args as { nome: string; precoMensal: number; ativo?: boolean };
+
+    const proposal = ctx.actionStore.propose({
+      kind: "create_plan",
+      threadId: ctx.threadId,
+      traceId: ctx.traceId,
+      authorization: ctx.authorization,
+      summary:
+        `Criar plano "${nome.trim()}" por R$ ${precoMensal.toFixed(2)}/mês ` +
+        `(${ativo === false ? "inativo" : "ativo"}).`,
+      params: { nome: nome.trim(), precoMensal, ativo: ativo ?? true },
+    });
+
+    return formatProposal(proposal);
+  },
+};
+
 function formatProposal(p: ActionProposal) {
   return {
     status: "waiting_confirmation",

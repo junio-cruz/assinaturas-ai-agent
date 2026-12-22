@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-export type ActionKind = "cancel_subscription" | "refund";
+export type ActionKind = "cancel_subscription" | "refund" | "create_plan";
 export type ActionStatus = "waiting_confirmation" | "confirmed" | "rejected" | "failed";
 
 export interface ActionProposal {

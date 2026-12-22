@@ -30,7 +30,7 @@ src/
   tools/
     types.ts              # ToolDefinition { kind: read|write, schema Zod, run }
     read.ts               # get_subscription, find_subscriptions, list_charges, list_plans
-    write.ts              # propose_cancel_subscription, propose_refund → SÓ criam proposta
+    write.ts              # propose_cancel_subscription, propose_refund, propose_create_plan → SÓ criam proposta
     index.ts              # registry
   clients/
     subscriptions-api.ts  # HTTP client: Bearer, Idempotency-Key, x-trace-id/traceparent, timeout 8s

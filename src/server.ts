@@ -130,6 +130,11 @@ function executeProposal(proposal: ActionProposal): Promise<unknown> {
     return api.cancelarAssinatura(params.assinaturaId, params.motivo ?? undefined, key, traceId);
   }
 
+  if (proposal.kind === "create_plan") {
+    const params = proposal.params as { nome: string; precoMensal: number; ativo: boolean };
+    return api.criarPlano(params, key, traceId);
+  }
+
   const params = proposal.params as { cobrancaId: string; motivo?: string | null };
   return api.estornarCobranca(params.cobrancaId, params.motivo ?? undefined, key, traceId);
 }

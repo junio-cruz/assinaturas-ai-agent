@@ -96,6 +96,11 @@ class FakeApi implements SubscriptionsApi {
     this.writeCalls.push(`refund:${id}`);
     return { estornado: true };
   }
+
+  async criarPlano(dados: { nome: string; precoMensal: number; ativo: boolean }): Promise<Plano> {
+    this.writeCalls.push(`create_plan:${dados.nome}`);
+    return { id: "novo-plano", nome: dados.nome, precoMensal: dados.precoMensal, ativo: dados.ativo };
+  }
 }
 
 interface Trajectory {

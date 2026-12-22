@@ -52,6 +52,7 @@ export interface SubscriptionsApi {
   listPlanos(traceId?: string): Promise<Paginado<Plano>>;
   cancelarAssinatura(assinaturaId: string, motivo: string | undefined, idempotencyKey: string, traceId: string): Promise<void>;
   estornarCobranca(cobrancaId: string, motivo: string | undefined, idempotencyKey: string, traceId: string): Promise<unknown>;
+  criarPlano(dados: { nome: string; precoMensal: number; ativo: boolean }, idempotencyKey: string, traceId: string): Promise<Plano>;
 }
 
 export interface ApiClientOptions {
@@ -140,6 +141,15 @@ export class SubscriptionsApiClient implements SubscriptionsApi {
     const qs = motivo ? `?motivo=${encodeURIComponent(motivo)}` : "";
     return this.request<unknown>(`/cobrancas/${cobrancaId}/estornar${qs}`, {
       method: "POST",
+      idempotencyKey,
+      traceId,
+    });
+  }
+
+  async criarPlano(dados: { nome: string; precoMensal: number; ativo: boolean }, idempotencyKey: string, traceId: string) {
+    return this.request<Plano>("/planos/", {
+      method: "POST",
+      body: JSON.stringify(dados),
       idempotencyKey,
       traceId,
     });

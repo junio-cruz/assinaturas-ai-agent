@@ -45,6 +45,7 @@ Todos via `SubscriptionsApiClient` (`src/clients/subscriptions-api.ts`), sempre 
 | `list_plans` | `GET /planos?limit=100` | leitura |
 | `propose_cancel_subscription` | *(não chama escrita)* → no confirm: `POST /assinaturas/{id}/cancel?motivo=` | proposta → `POST` com `Idempotency-Key` |
 | `propose_refund` | *(não chama escrita)* → no confirm: `POST /cobrancas/{id}/estornar?motivo=` | proposta → `POST` com `Idempotency-Key` |
+| `propose_create_plan` | *(não chama escrita)* → no confirm: `POST /planos/` | proposta → `POST` com `Idempotency-Key` |
 
 ## Contrato de segurança
 

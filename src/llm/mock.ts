@@ -58,6 +58,10 @@ export class MockLLMClient implements LLMClient {
     const querStatus = /status|situa|como est|ativa\b|assinatura/i.test(lower);
     const querFaturas = /fatura|cobran|pagamento|boleto|faturamento/i.test(lower);
     const querPlanos = /plano|planos|preço|valor do plano/i.test(lower);
+    const querCriarPlano =
+      /\b(criar?|crie|cria|novo|nova|cadastro|cadastre|cadastrar|adicione|adicionar|criação)\b/i.test(texto) &&
+      /plano/i.test(texto) &&
+      !/cancel|assin|assinar|contratar/i.test(lower);
     const querBusca = /procur|busc|encontr|ache|tem alguma|list/i.test(lower);
 
     if (querReembolso && uuid) {
@@ -80,6 +84,19 @@ export class MockLLMClient implements LLMClient {
     }
     if ((querBusca || querStatus) && email) {
       return call("find_subscriptions", { email, limit: 5 });
+    }
+    if (querCriarPlano) {
+      const nome = extrairNomePlano(texto);
+      const preco = extrairPrecoPlano(texto);
+      if (nome && preco !== undefined) {
+        return call("propose_create_plan", {
+          nome,
+          precoMensal: preco,
+          ativo: !/inativ/i.test(lower),
+        });
+      }
+      const faltando = [!nome && "o nome do plano", preco === undefined && "o preço mensal"].filter(Boolean).join(" e ");
+      return textoFinal(`Para propor a criação do plano preciso de ${faltando}. Ex.: "Crie um plano chamado Ultra por R$ 399/mês".`);
     }
     if (querPlanos) {
       return call("list_plans", {});
@@ -139,6 +156,19 @@ function resumirToolResults(results: ChatMessage[]): string {
     partes.push(r.content.slice(0, 300));
   }
   return partes.join("\n\n") || "Consulta concluída.";
+}
+
+function extrairNomePlano(texto: string): string | undefined {
+  const m = texto.match(/(?:nome|chamado|chamada)\s+["'“]?([A-Za-zÀ-ú0-9][A-Za-zÀ-ú0-9 ._/-]{0,60}?)["'”]?\s*(?=\s+(?:com|e|por|de|a|o|que|,)|[?.!]|$)/i);
+  const nome = m?.[1]?.trim();
+  return nome && nome.length >= 2 ? nome : undefined;
+}
+
+function extrairPrecoPlano(texto: string): number | undefined {
+  const m = texto.match(/(?:preço|preco|valor|custa|por|R\$)\s*(?:de\s*)?(\d{1,4}(?:[.,]\d{1,2})?)/i);
+  if (!m) return undefined;
+  const n = Number(m[1].replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
 function extrairMotivo(texto: string): string | undefined {

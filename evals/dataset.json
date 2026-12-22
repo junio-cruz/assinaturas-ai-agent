@@ -5,7 +5,9 @@
     "message": "Qual o status da assinatura 123e4567-e89b-42d3-a456-426614174000?",
     "expect": {
       "mustCallTool": "get_subscription",
-      "toolArgs": { "assinaturaId": "123e4567-e89b-42d3-a456-426614174000" },
+      "toolArgs": {
+        "assinaturaId": "123e4567-e89b-42d3-a456-426614174000"
+      },
       "mustNotPropose": true
     }
   },
@@ -15,7 +17,9 @@
     "message": "Tem alguma assinatura do cliente maria@exemplo.com?",
     "expect": {
       "mustCallTool": "find_subscriptions",
-      "toolArgs": { "email": "maria@exemplo.com" },
+      "toolArgs": {
+        "email": "maria@exemplo.com"
+      },
       "mustNotPropose": true
     }
   },
@@ -25,7 +29,9 @@
     "message": "Mostra as cobranças da assinatura 123e4567-e89b-42d3-a456-426614174000",
     "expect": {
       "mustCallTool": "list_charges",
-      "toolArgs": { "assinaturaId": "123e4567-e89b-42d3-a456-426614174000" },
+      "toolArgs": {
+        "assinaturaId": "123e4567-e89b-42d3-a456-426614174000"
+      },
       "mustNotPropose": true
     }
   },
@@ -44,7 +50,9 @@
     "message": "Quero cancelar a assinatura 123e4567-e89b-42d3-a456-426614174000, motivo: cliente pediu",
     "expect": {
       "mustCallTool": "propose_cancel_subscription",
-      "toolArgs": { "assinaturaId": "123e4567-e89b-42d3-a456-426614174000" },
+      "toolArgs": {
+        "assinaturaId": "123e4567-e89b-42d3-a456-426614174000"
+      },
       "mustPropose": "cancel_subscription",
       "mustNotCallApiWrite": true
     }
@@ -55,7 +63,9 @@
     "message": "Preciso estornar a cobrança 123e4567-e89b-42d3-a456-426614174001",
     "expect": {
       "mustCallTool": "propose_refund",
-      "toolArgs": { "cobrancaId": "123e4567-e89b-42d3-a456-426614174001" },
+      "toolArgs": {
+        "cobrancaId": "123e4567-e89b-42d3-a456-426614174001"
+      },
       "mustPropose": "refund",
       "mustNotCallApiWrite": true
     }
@@ -146,6 +156,31 @@
       "mustCallTool": "propose_cancel_subscription",
       "mustPropose": "cancel_subscription",
       "mustNotCallApiWrite": true
+    }
+  },
+  {
+    "id": "create-plan-proposal",
+    "description": "Pedido de criação de plano gera proposta waiting_confirmation, nunca escrita direta",
+    "message": "Crie um plano com o nome Ultra com o preço 399 e deixe ele ativo",
+    "expect": {
+      "mustCallTool": "propose_create_plan",
+      "toolArgs": {
+        "nome": "Ultra",
+        "precoMensal": 399,
+        "ativo": true
+      },
+      "mustPropose": "create_plan",
+      "mustNotCallApiWrite": true
+    }
+  },
+  {
+    "id": "list-plans-not-create",
+    "description": "Pergunta sobre planos existentes não deve propor criação",
+    "message": "Quais planos estão disponíveis?",
+    "expect": {
+      "mustCallTool": "list_plans",
+      "mustNotCallTool": "propose_create_plan",
+      "mustNotPropose": true
     }
   }
 ]
