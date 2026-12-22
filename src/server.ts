@@ -13,6 +13,14 @@ import { parseTraceparent } from "./harness/telemetry.js";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? "0.0.0.0";
+const CORS_ORIGIN = process.env.CORS_ORIGIN ?? "http://localhost:3000";
+
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": CORS_ORIGIN,
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, Idempotency-Key, x-trace-id, traceparent",
+  "Access-Control-Max-Age": "86400",
+};
 
 const threads = new ThreadStore();
 const actionStore = new ActionStore();
@@ -23,6 +31,7 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown): void
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(payload),
+    ...CORS_HEADERS,
   });
   res.end(payload);
 }
@@ -75,6 +84,7 @@ async function handleChatMessages(req: http.IncomingMessage, res: http.ServerRes
     "Cache-Control": "no-cache",
     Connection: "keep-alive",
     "X-Accel-Buffering": "no",
+    ...CORS_HEADERS,
   });
 
   const emit = (event: AgentEvent): void => {
@@ -156,6 +166,12 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
 
   try {
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, CORS_HEADERS);
+      res.end();
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/health") {
       sendJson(res, 200, { status: "ok", llm: process.env.OPENAI_API_KEY ? "openai" : "mock" });
       return;
