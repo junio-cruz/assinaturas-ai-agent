@@ -65,13 +65,25 @@ Todos via `SubscriptionsApiClient` (`src/clients/subscriptions-api.ts`), sempre 
 | `OPENAI_API_KEY` | — | Se definida, usa `OpenAIClient`; senão `MockLLMClient` |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Endpoint compatível (OpenAI, Azure, LiteLLM…) |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Modelo |
+| `LLM_FALLBACK_TO_MOCK` | `false` | Se `true` e o LLM real falhar (sem internet, timeout, erro da API), delega a resposta ao `MockLLMClient` |
+
+### Seleção do LLM — cenários
+
+| Cenário | Comportamento |
+|---|---|
+| Sem `OPENAI_API_KEY` | `MockLLMClient` sempre (dev offline, evals) |
+| Com key + internet | LLM real (GPT) em todas as mensagens |
+| Com key + **sem internet** | Sem `LLM_FALLBACK_TO_MOCK`: erro `Falha ao consultar o modelo`. Com `LLM_FALLBACK_TO_MOCK=true`: tenta o modelo real e, na falha, responde via mock (log `llm.fallback`) |
+| `OPENAI_BASE_URL` custom (Azure/LiteLLM) | Mesmo fluxo; a key e a URL apontam para o provedor |
+
+> O fallback é **por request**: cada mensagem tenta o LLM real primeiro; se a rede voltar, o próximo request já usa o modelo real de novo. O mock é determinístico (regex pt-BR), então respostas via fallback podem ser mais limitadas que as do modelo real — use em dev, não como comportamento de produção.
 
 ## Rodando
 
 ```bash
 npm install
 npm run dev          # agente na :8787
-npm run evals        # golden set offline (16 casos)
+npm run evals        # golden set offline (22 casos)
 npm run build && npm start
 ```
 
@@ -86,4 +98,4 @@ curl -N -X POST http://localhost:8787/chat/messages \
 
 ## Evals
 
-`evals/dataset.json` — 16 cenários (felizes, ambíguos, injection/jailbreak, pedidos de segredos). `evals/run-evals.ts` roda o loop com `MockLLMClient` + API stub e valida a **trajetória**: tool correta, argumentos, proposta `waiting_confirmation` criada, e **nenhuma escrita direta** na API. Rodar com `npm run evals`.
+`evals/dataset.json` — 22 cenários (felizes, ambíguos, injection/jailbreak, pedidos de segredos, ações sem suporte, respostas vagas com histórico). `evals/run-evals.ts` roda o loop com `MockLLMClient` + API stub e valida a **trajetória**: tool correta, argumentos, proposta `waiting_confirmation` criada, e **nenhuma escrita direta** na API. Rodar com `npm run evals`.

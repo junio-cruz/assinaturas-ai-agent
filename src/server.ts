@@ -3,6 +3,7 @@ import { SubscriptionsApiClient } from "./clients/subscriptions-api.js";
 import type { SubscriptionsApi } from "./clients/subscriptions-api.js";
 import { MockLLMClient } from "./llm/mock.js";
 import { OpenAIClient } from "./llm/openai.js";
+import { FallbackLLMClient } from "./llm/fallback.js";
 import type { LLMClient } from "./llm/types.js";
 import { ThreadStore } from "./agent/thread-store.js";
 import { runAgentLoop, type AgentEvent } from "./agent/loop.js";
@@ -24,7 +25,13 @@ const CORS_HEADERS: Record<string, string> = {
 
 const threads = new ThreadStore();
 const actionStore = new ActionStore();
-const llm: LLMClient = process.env.OPENAI_API_KEY ? new OpenAIClient() : new MockLLMClient();
+const llm: LLMClient = (() => {
+  if (!process.env.OPENAI_API_KEY) return new MockLLMClient();
+  const openai = new OpenAIClient();
+  return process.env.LLM_FALLBACK_TO_MOCK === "true"
+    ? new FallbackLLMClient(openai, new MockLLMClient())
+    : openai;
+})();
 
 function sendJson(res: http.ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
