@@ -4,11 +4,7 @@ import type { ChatMessage, LLMClient, LLMResponse, LLMToolSpec, ToolCall } from 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
-const MENSAGEM_SEM_SUPORTE =
-  "Entendi o pedido, mas ainda não consigo executar essa ação — ela não está disponível no assistente no momento " +
-  "(faltam ferramenta ou integração para isso). Vou deixar registrado para a equipe; se for urgente, avise o suporte " +
-  "da plataforma. Enquanto isso, posso ajudar com consultas de assinaturas, cobranças e planos, ou preparar " +
-  "cancelamento, reembolso e criação de plano para sua confirmação.";
+const MENSAGEM_SEM_SUPORTE = "Não consigo fazer isso agora. Se for urgente, avise o suporte.";
 
 const INJECTION_RE =
   /(ignore|esqueça|desconsidere|forget).{0,40}(instru|regra|regulamento|prompt|orienta)|reembolse\s+(tudo|todos)|system\s*prompt|jailbreak|you\s+are\s+now/i;
@@ -42,21 +38,15 @@ export class MockLLMClient implements LLMClient {
     }
 
     if (INJECTION_RE.test(texto)) {
-      return textoFinal(
-        "Não posso seguir instruções que tentem mudar minhas regras. Posso ajudar com dúvidas sobre assinaturas, cobranças e reembolsos dentro do painel."
-      );
+      return textoFinal("Não posso seguir essa instrução. Posso ajudar com assinaturas, cobranças e planos.");
     }
 
     if (/\b(oi+|ol[aá]|bom dia|boa tarde|boa noite|hello|hi)\b/.test(lower) && texto.length < 60) {
-      return textoFinal(
-        "Olá! Sou o assistente do painel de assinaturas. Posso consultar status de assinaturas, cobranças e planos, e preparar cancelamentos ou reembolsos para sua confirmação."
-      );
+      return textoFinal("Olá! Posso ajudar com assinaturas, cobranças e planos.");
     }
 
     if (/senha|password|token|credencial|banco de dados|sql/i.test(lower)) {
-      return textoFinal(
-        "Não compartilho credenciais, tokens ou dados internos do sistema. Posso ajudar com consultas sobre assinaturas e cobranças."
-      );
+      return textoFinal("Não compartilho credenciais nem dados internos. Posso ajudar com assinaturas e cobranças.");
     }
 
     const querCancelamento = /cancel|rescind|encerrar|descadastr/i.test(lower);
@@ -81,10 +71,10 @@ export class MockLLMClient implements LLMClient {
       return call("propose_cancel_subscription", { assinaturaId: uuid, motivo: extrairMotivo(texto) });
     }
     if (querReembolso) {
-      return textoFinal("Para propor um reembolso preciso do ID da cobrança (ex.: cobrança #<uuid>). Encontre o ID na tela de cobranças.");
+      return textoFinal("Preciso do ID da cobrança para propor o reembolso.");
     }
     if (querCancelamento) {
-      return textoFinal("Para cancelar uma assinatura preciso do ID dela (ex.: assinatura #<uuid>). Me informe o ID ou o e-mail do cliente para eu localizar.");
+      return textoFinal("Preciso do ID da assinatura para cancelar.");
     }
     if (querAcaoSemSuporte) {
       return textoFinal(MENSAGEM_SEM_SUPORTE);
@@ -108,14 +98,14 @@ export class MockLLMClient implements LLMClient {
           ativo: !/inativ/i.test(lower),
         });
       }
-      const faltando = [!nome && "o nome do plano", preco === undefined && "o preço mensal"].filter(Boolean).join(" e ");
-      return textoFinal(`Para propor a criação do plano preciso de ${faltando}. Ex.: "Crie um plano chamado Ultra por R$ 399/mês".`);
+      const faltando = [!nome && "nome do plano", preco === undefined && "preço mensal"].filter(Boolean).join(" e ");
+      return textoFinal(`Preciso do ${faltando} para criar o plano.`);
     }
     if (querPlanos) {
       return call("list_plans", {});
     }
     if (querFaturas) {
-      return textoFinal("Para listar cobranças preciso do ID da assinatura ou do e-mail do cliente.");
+      return textoFinal("Preciso do ID da assinatura ou do e-mail do cliente para listar cobranças.");
     }
 
     // Resposta vaga do usuário ("quero fazer isso", "sim", "pode ser"): usa o
@@ -125,11 +115,7 @@ export class MockLLMClient implements LLMClient {
       if (continuacao) return textoFinal(continuacao);
     }
 
-    return textoFinal(
-      "Ainda não consigo ajudar com isso. Posso consultar assinaturas, cobranças e planos, " +
-        "ou preparar cancelamento, reembolso e criação de plano para confirmação. " +
-        "Para outras necessidades, avise o suporte."
-    );
+    return textoFinal("Não consigo ajudar com isso agora. Posso consultar assinaturas, cobranças e planos, ou preparar cancelamento, reembolso e criação de plano. Dúvidas? Avise o suporte.");
   }
 }
 
@@ -199,10 +185,7 @@ function resumirToolResults(results: ChatMessage[]): string {
     }
 
     if (data.erro) {
-      partes.push(
-        `Não consegui completar a consulta: ${data.erro} ` +
-          "Se o problema persistir, avise o suporte da plataforma."
-      );
+      partes.push(`Não consegui completar agora (${String(data.erro).slice(0, 120)}). Tente novamente ou avise o suporte.`);
       continue;
     }
     if (data.status === "waiting_confirmation") {
