@@ -87,6 +87,14 @@ npm run evals        # golden set offline (22 casos)
 npm run build && npm start
 ```
 
+Ou em container com **hot reload** (dev):
+
+```bash
+docker compose up -d   # monta o código-fonte + tsx watch na :8787
+```
+
+O `docker-compose.yml` usa `node:22-alpine` com o fonte montado e volume dedicado para `node_modules` — edições em `src/` recarregam automaticamente. A API é alcançada via `host.docker.internal:8081`. Para produção, use o `Dockerfile` (build estático).
+
 Teste rápido (com a API no ar):
 
 ```bash
