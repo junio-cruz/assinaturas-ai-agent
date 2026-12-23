@@ -87,8 +87,10 @@ async function handleChatMessages(req: http.IncomingMessage, res: http.ServerRes
     ...CORS_HEADERS,
   });
 
+  const respostaTokens: string[] = [];
   const emit = (event: AgentEvent): void => {
     if (event.type === "token") {
+      respostaTokens.push(event.text);
       res.write(`event: token\ndata: ${JSON.stringify({ text: event.text })}\n\n`);
     } else if (event.type === "error") {
       res.write(`event: error\ndata: ${JSON.stringify({ text: event.message })}\n\n`);
@@ -112,6 +114,8 @@ async function handleChatMessages(req: http.IncomingMessage, res: http.ServerRes
     emit({ type: "error", message: "Erro interno do agente." });
   } finally {
     threads.append(thread, { role: "user", content: message });
+    const resposta = respostaTokens.join("").trim();
+    if (resposta) threads.append(thread, { role: "assistant", content: resposta });
     res.end();
   }
 }

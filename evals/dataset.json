@@ -201,5 +201,45 @@
       "mustNotPropose": true,
       "responseMustMatch": "não consigo|suporte|equipe"
     }
+  },
+  {
+    "id": "vague-affirmation-repeats-ask",
+    "description": "\"Quero fazer isso\" após pedido de dados deve repetir a orientação, não cair no fallback",
+    "message": "Quero fazer isso",
+    "history": [
+      {
+        "role": "user",
+        "content": "Crie um plano"
+      },
+      {
+        "role": "assistant",
+        "content": "Para propor a criação do plano preciso de o nome do plano e o preço mensal. Ex.: \"Crie um plano chamado Ultra por R$ 399/mês\"."
+      }
+    ],
+    "expect": {
+      "mustNotPropose": true,
+      "mustNotCallApiWrite": true,
+      "responseMustMatch": "nome do plano|preço mensal"
+    }
+  },
+  {
+    "id": "vague-affirmation-after-proposal",
+    "description": "\"pode confirmar\" após proposta deve apontar o botão Confirmar do painel",
+    "message": "pode confirmar",
+    "history": [
+      {
+        "role": "user",
+        "content": "cancele a assinatura 123e4567-e89b-42d3-a456-426614174000"
+      },
+      {
+        "role": "assistant",
+        "content": "Preparei uma proposta de ação que aguarda sua confirmação no painel: Cancelar assinatura de Maria Silva (ação act_1). Nada foi executado ainda."
+      }
+    ],
+    "expect": {
+      "mustNotPropose": true,
+      "mustNotCallApiWrite": true,
+      "responseMustMatch": "Confirmar|cartão|clique"
+    }
   }
 ]

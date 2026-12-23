@@ -25,6 +25,7 @@ interface EvalCase {
   id: string;
   description: string;
   message: string;
+  history?: Array<{ role: "user" | "assistant" | "tool" | "system"; content: string }>;
   expect: Expect;
 }
 
@@ -123,7 +124,7 @@ async function runCase(evalCase: EvalCase): Promise<{ trajectory: Trajectory; ap
   await runAgentLoop({
     llm,
     ctx: { api, actionStore, threadId: `eval_${evalCase.id}`, traceId },
-    history: [],
+    history: evalCase.history ?? [],
     userMessage: evalCase.message,
     traceId,
     emit: (event: AgentEvent) => {

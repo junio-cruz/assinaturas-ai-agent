@@ -118,13 +118,73 @@ export class MockLLMClient implements LLMClient {
       return textoFinal("Para listar cobranças preciso do ID da assinatura ou do e-mail do cliente.");
     }
 
+    // Resposta vaga do usuário ("quero fazer isso", "sim", "pode ser"): usa o
+    // histórico da thread para dar continuidade ao que foi dito por último.
+    if (ehAfirmacaoVaga(texto)) {
+      const continuacao = respostaDeContinuacao(messages);
+      if (continuacao) return textoFinal(continuacao);
+    }
+
     return textoFinal(
-      `Ainda não consigo ajudar com isso — essa ação ou consulta não está disponível no assistente no momento. ` +
-        `Posso ajudar com: status de assinaturas, cobranças/faturas, planos disponíveis, e preparar cancelamento, ` +
-        `reembolso ou criação de plano para confirmação. Se precisar de algo que não consegui cobrir, avise o suporte ` +
-        `ou a equipe responsável — posso deixar seu pedido registrado para eles.`
+      "Ainda não consigo ajudar com isso. Posso consultar assinaturas, cobranças e planos, " +
+        "ou preparar cancelamento, reembolso e criação de plano para confirmação. " +
+        "Para outras necessidades, avise o suporte."
     );
   }
+}
+
+const AFIRMACAO_RE =
+  /^\s*(quero|pode|sim|ok|okay|isso|vamos|claro|bora|pode ser|quero fazer|pode fazer|confirmo|manda|vai|pode sim|quero sim|aceito|combinado|fechado|blz|beleza)\b/i;
+
+function ehAfirmacaoVaga(texto: string): boolean {
+  const t = texto.trim();
+  if (t.length > 80) return false;
+  return AFIRMACAO_RE.test(t) || /fazer isso|fazer esse|essa aç|esse pedido|como (falamos|combinamos|dissemos)/i.test(t);
+}
+
+function respostaDeContinuacao(messages: ChatMessage[]): string | null {
+  // A última mensagem "user" é a atual — o histórico útil está antes dela.
+  const idxUltimoUser = messages.map((m) => m.role).lastIndexOf("user");
+  const fim = idxUltimoUser === -1 ? messages.length : idxUltimoUser;
+
+  // Se a última tool retornou uma proposta pendente, o usuário provavelmente
+  // quer confirmar — mas a execução exige o botão "Confirmar" no painel.
+  for (let i = fim - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m.role === "tool") {
+      try {
+        const data = JSON.parse(m.content) as { status?: string };
+        if (data.status === "waiting_confirmation") {
+          return (
+            "Perfeito! A proposta já está criada e aparece como um cartão nesta conversa — " +
+            "clique em **Confirmar** para executar ou **Rejeitar** para descartar."
+          );
+        }
+      } catch {
+        // conteúdo de tool não-JSON: ignora
+      }
+      break;
+    }
+  }
+
+  // Caso contrário, repete a última orientação do assistente (ex.: dados que faltam).
+  for (let i = fim - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m.role === "assistant" && m.content?.trim()) {
+      const ultima = m.content.trim();
+      // Se a última resposta falou de proposta/confirmação, orienta o botão do painel.
+      if (/confirma|proposta|waiting_confirmation|pendente de aprova/i.test(ultima)) {
+        return (
+          "A proposta continua pendente — clique em **Confirmar** no cartão desta conversa " +
+          "para executar, ou **Rejeitar** para descartar. Se quiser outra coisa, me diga."
+        );
+      }
+      return `Entendi! ${ultima.slice(0, 300)}`;
+    }
+    if (m.role === "user") break;
+  }
+
+  return null;
 }
 
 function resumirToolResults(results: ChatMessage[]): string {
